@@ -43,7 +43,7 @@ flowchart LR
 
 | Layer | Technology |
 |---|---|
-| Web UI | React, Vite, react-markdown |
+| Web UI | React, Vite, react-markdown; Vitest, Testing Library, ESLint, Prettier |
 | API | FastAPI, Uvicorn, Pydantic |
 | Agents | CrewAI (generator + validator) |
 | LLM and embeddings | Ollama (local models) |
@@ -69,6 +69,10 @@ ai-docs-assistant/
 │   └── logger.py      # Console, app.log and errors.log
 ├── frontend/          # React UI (Vite). Built into frontend/dist and served by FastAPI
 │   └── src/
+│       ├── api/        # fetch client with AbortSignal support and ApiError
+│       ├── hooks/      # useFetch (load by key), useRequest (run on submit), small UI hooks
+│       ├── components/ # Tabs, QueryForm, Markdown, Alert, HealthBadge
+│       └── features/   # search, generate, documents (list + editor), history
 ├── docs/              # Knowledge base: source for search and storage for new docs
 ├── data/              # history.db (created on startup, not committed)
 ├── logs/
@@ -179,7 +183,7 @@ The UI has four tabs:
 
 - **Search**: semantic search, with the source file and similarity score of the match.
 - **Generate**: generation and validation of a new doc. A rejected draft shows why it was not saved.
-- **Documents**: the knowledge base, with a Markdown editor and live preview. Save with the button or Cmd/Ctrl+S.
+- **Documents**: the knowledge base, with a Markdown editor and live preview. Save with the button or Cmd/Ctrl+S. Unsaved edits survive tab switches, and the app asks before discarding them.
 - **History**: past search and generate requests, filterable by type. Click a row to see its result.
 
 ![Request history](assets/ui-history.png)
@@ -285,6 +289,16 @@ pytest -v
 ```
 
 The suite covers the endpoints (search, generation, validation failure, indexing failure, health, history, reading and editing docs with format validation) and the search path with reranking and its fallbacks. Qdrant, Ollama and the reranker are mocked, so no services need to be running. A `.env` file is still required because settings load on import.
+
+The frontend has its own checks (run inside `frontend/`):
+
+```bash
+npm test             # Vitest + Testing Library: API client, hooks, tabs, search, editor, history, unsaved-changes flow
+npm run lint         # ESLint with the React Hooks rules
+npm run format:check # Prettier
+```
+
+The UI tests mock `fetch`, so they need neither the API nor Ollama.
 
 ## Logs
 
