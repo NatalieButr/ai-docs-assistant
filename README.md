@@ -158,7 +158,7 @@ The interactive API docs are at http://127.0.0.1:8000/docs.
 
 ### Web UI
 
-The UI needs Node.js 18 or newer. Build it once and FastAPI serves it at http://127.0.0.1:8000:
+The UI needs Node.js 22.12 or newer (Vite 8 requirement, see `frontend/.nvmrc`; with nvm run `nvm install && nvm use` in `frontend/`). Build it once and FastAPI serves it at http://127.0.0.1:8000:
 
 ```bash
 cd frontend
@@ -166,7 +166,7 @@ npm install
 npm run build
 ```
 
-If `npm run build` fails with a missing native binding (for example `Cannot find module '@rollup/rollup-darwin-arm64'`), npm skipped a platform-specific optional dependency. Remove `node_modules` and run `npm install` again.
+If `npm run build` fails with `Cannot find native binding` (for example `Cannot find module '@rolldown/binding-darwin-arm64'`), npm skipped Vite's platform-specific optional dependency, usually because Node is older than 22.12. Upgrade Node, remove `node_modules` and run `npm install` again.
 
 Restart the API after the first build so it picks up `frontend/dist`. To work on the UI with hot reload, keep the API running and start the Vite dev server instead. It opens on http://127.0.0.1:5173 and forwards API calls to port 8000:
 
