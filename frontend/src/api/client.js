@@ -78,7 +78,3 @@ export function docNameFromPath(path) {
   if (!path) return null
   return path.split('/').pop().replace(/\.md$/, '')
 }
-
-export function isAbortError(error) {
-  return error?.name === 'AbortError'
-}

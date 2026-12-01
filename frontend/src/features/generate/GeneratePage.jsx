@@ -1,9 +1,11 @@
+import { useActionState } from 'react'
 import { api, docNameFromPath } from '../../api/client.js'
 import Alert from '../../components/Alert.jsx'
 import Markdown from '../../components/Markdown.jsx'
 import QueryForm from '../../components/QueryForm.jsx'
+import { useData } from '../../data/dataContext.js'
+import { initialQueryState, queryAction } from '../../data/queryAction.js'
 import { useElapsedSeconds } from '../../hooks/useElapsedSeconds.js'
-import { useRequest } from '../../hooks/useRequest.js'
 
 const EXAMPLES = ['GET /api/v1/orders returns the list of orders of the current user']
 
@@ -39,8 +41,13 @@ function GenerateResult({ result, onEdit }) {
 }
 
 export default function GeneratePage({ onEdit }) {
-  const { data: result, error, isLoading, run } = useRequest(api.generate)
-  const elapsed = useElapsedSeconds(isLoading)
+  const { refresh } = useData()
+  // A generation is logged to the history and may add a document, so both caches are refreshed.
+  const [{ result, error }, generateAction, isPending] = useActionState(
+    queryAction(api.generate, () => refresh('history', 'documents')),
+    initialQueryState,
+  )
+  const elapsed = useElapsedSeconds(isPending)
 
   return (
     <>
@@ -48,14 +55,13 @@ export default function GeneratePage({ onEdit }) {
         label="Describe the new endpoint"
         placeholder="Method, path, parameters and response"
         submitLabel="Generate"
-        busyLabel={`Generating… ${elapsed}s`}
-        isBusy={isLoading}
-        onSubmit={run}
+        pendingLabel={`Generating… ${elapsed}s`}
+        action={generateAction}
         examples={EXAMPLES}
       />
       {hint}
-      {error ? <Alert variant="error">{error.message}</Alert> : null}
-      {result && !isLoading ? <GenerateResult result={result} onEdit={onEdit} /> : null}
+      {error && !isPending ? <Alert variant="error">{error.message}</Alert> : null}
+      {result && !isPending ? <GenerateResult result={result} onEdit={onEdit} /> : null}
     </>
   )
 }

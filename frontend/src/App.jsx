@@ -1,7 +1,8 @@
-import { Activity, Suspense, useState } from 'react'
+import { Activity, Suspense, useState, useTransition } from 'react'
 import HealthBadge from './components/HealthBadge.jsx'
 import { panelId, tabId } from './components/tabIds.js'
 import Tabs from './components/Tabs.jsx'
+import DataProvider from './data/DataProvider.jsx'
 import { DocumentsPage, GeneratePage, HistoryPage } from './features/lazyPages.js'
 import SearchPage from './features/search/SearchPage.jsx'
 import { useBeforeUnload } from './hooks/useBeforeUnload.js'
@@ -20,6 +21,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('search')
   const [openDoc, setOpenDoc] = useState(null)
   const [hasUnsavedDoc, setHasUnsavedDoc] = useState(false)
+  // Opening a document is a transition: the current editor stays visible until the next document has loaded.
+  const [, startTransition] = useTransition()
 
   // Lives here, not in the editor: a hidden tab's effects are paused, and the warning must hold on every tab.
   useBeforeUnload(hasUnsavedDoc)
@@ -27,8 +30,8 @@ export default function App() {
   const selectDocument = (name) => {
     if (name === openDoc) return true
     if (hasUnsavedDoc && !window.confirm(DISCARD_MESSAGE)) return false
-    setOpenDoc(name)
     setHasUnsavedDoc(false)
+    startTransition(() => setOpenDoc(name))
     return true
   }
 
@@ -45,41 +48,43 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <header className="header">
-        <div>
-          <h1>AI Docs Assistant</h1>
-          <p className="subtitle">Generate, validate, find and edit API documentation locally.</p>
-        </div>
-        <HealthBadge />
-      </header>
+    <DataProvider>
+      <div className="app">
+        <header className="header">
+          <div>
+            <h1>AI Docs Assistant</h1>
+            <p className="subtitle">Generate, validate, find and edit API documentation locally.</p>
+          </div>
+          <HealthBadge />
+        </header>
 
-      <Tabs tabs={TABS} activeId={activeTab} onChange={setActiveTab} label="Sections" />
+        <Tabs tabs={TABS} activeId={activeTab} onChange={setActiveTab} label="Sections" />
 
-      <main>
-        {TABS.map(({ id }) => {
-          const isActive = id === activeTab
-          return (
-            <section
-              key={id}
-              id={panelId(id)}
-              role="tabpanel"
-              aria-labelledby={tabId(id)}
-              hidden={!isActive}
-              tabIndex={0}
-              className="panel"
-            >
-              {/*
+        <main>
+          {TABS.map(({ id }) => {
+            const isActive = id === activeTab
+            return (
+              <section
+                key={id}
+                id={panelId(id)}
+                role="tabpanel"
+                aria-labelledby={tabId(id)}
+                hidden={!isActive}
+                tabIndex={0}
+                className="panel"
+              >
+                {/*
                 Activity keeps a hidden tab's state (search results, unsaved edits) and pauses its effects.
-                Effects run again when the tab is shown, so lists such as History refresh on every visit.
+                Hidden tabs are pre-rendered at low priority, so their data is usually ready before they open.
               */}
-              <Activity mode={isActive ? 'visible' : 'hidden'}>
-                <Suspense fallback={pageFallback}>{panels[id]}</Suspense>
-              </Activity>
-            </section>
-          )
-        })}
-      </main>
-    </div>
+                <Activity mode={isActive ? 'visible' : 'hidden'}>
+                  <Suspense fallback={pageFallback}>{panels[id]}</Suspense>
+                </Activity>
+              </section>
+            )
+          })}
+        </main>
+      </div>
+    </DataProvider>
   )
 }

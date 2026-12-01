@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderAsync } from '../../test/render.js'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mockFetch, VALID_DOC } from '../../test/mockFetch.js'
 import SearchPage from './SearchPage.jsx'
@@ -12,7 +13,7 @@ it('shows the best match with its score and opens it for editing', async () => {
   })
   const onEdit = vi.fn()
   const user = userEvent.setup()
-  render(<SearchPage onEdit={onEdit} />)
+  await renderAsync(<SearchPage onEdit={onEdit} />)
 
   await user.type(screen.getByRole('textbox', { name: /looking for/ }), 'tasks of a user')
   await user.click(screen.getByRole('button', { name: 'Search' }))
@@ -33,7 +34,7 @@ it('explains when nothing is found and surfaces API errors', async () => {
         : [503, { detail: 'Search is temporarily unavailable' }],
   })
   const user = userEvent.setup()
-  render(<SearchPage onEdit={vi.fn()} />)
+  await renderAsync(<SearchPage onEdit={vi.fn()} />)
   const input = screen.getByRole('textbox', { name: /looking for/ })
 
   await user.type(input, 'unknown{Control>}{Enter}{/Control}')
@@ -43,7 +44,7 @@ it('explains when nothing is found and surfaces API errors', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Search is temporarily unavailable')
 })
 
-it('does not submit an empty query', () => {
-  render(<SearchPage onEdit={vi.fn()} />)
+it('does not submit an empty query', async () => {
+  await renderAsync(<SearchPage onEdit={vi.fn()} />)
   expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
 })

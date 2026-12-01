@@ -1,22 +1,8 @@
-import { api } from '../api/client.js'
-import { useFetch } from '../hooks/useFetch.js'
+import { Suspense, use } from 'react'
+import { healthResource } from '../data/resources.js'
+import ErrorBoundary from './ErrorBoundary.jsx'
 
-export default function HealthBadge() {
-  const { data, error, isLoading } = useFetch('health', api.health)
-
-  let status = 'checking'
-  let title = 'Checking services'
-  if (error) {
-    status = 'unreachable'
-    title = 'The API is not reachable'
-  } else if (data && !isLoading) {
-    status = data.status
-    const failed = Object.entries(data.checks ?? {})
-      .filter(([, ok]) => !ok)
-      .map(([name]) => name)
-    title = failed.length ? `Failing checks: ${failed.join(', ')}` : 'All checks pass'
-  }
-
+function Badge({ status, title }) {
   return (
     <p className={`health health-${status}`} title={title} role="status">
       <span className="dot" aria-hidden="true" />
@@ -24,5 +10,27 @@ export default function HealthBadge() {
       {status}
       {status !== 'checking' && status !== 'healthy' ? <span className="visually-hidden">. {title}</span> : null}
     </p>
+  )
+}
+
+function HealthStatus() {
+  const report = use(healthResource())
+  const failed = Object.entries(report.checks ?? {})
+    .filter(([, ok]) => !ok)
+    .map(([name]) => name)
+  const title = failed.length ? `Failing checks: ${failed.join(', ')}` : 'All checks pass'
+  return <Badge status={report.status} title={title} />
+}
+
+const checking = <Badge status="checking" title="Checking services" />
+const unreachable = () => <Badge status="unreachable" title="The API is not reachable" />
+
+export default function HealthBadge() {
+  return (
+    <ErrorBoundary fallback={unreachable}>
+      <Suspense fallback={checking}>
+        <HealthStatus />
+      </Suspense>
+    </ErrorBoundary>
   )
 }

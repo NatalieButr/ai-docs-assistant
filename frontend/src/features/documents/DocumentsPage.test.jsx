@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderAsync } from '../../test/render.js'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mockFetch, VALID_DOC } from '../../test/mockFetch.js'
 import DocumentsPage from './DocumentsPage.jsx'
@@ -8,7 +9,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const DOC = { name: 'get_tasks', file_path: 'docs/get_tasks.md', content: VALID_DOC }
 
-function setup(saveHandler) {
+async function setup(saveHandler) {
   const fetchMock = mockFetch({
     'GET /documents': () => [{ name: 'get_tasks', title: 'GET /api/v1/tasks', size: 120 }],
     'GET /documents/get_tasks': () => DOC,
@@ -16,12 +17,12 @@ function setup(saveHandler) {
   })
   const onDirtyChange = vi.fn()
   const onSelect = vi.fn()
-  render(<DocumentsPage selected="get_tasks" onSelect={onSelect} onDirtyChange={onDirtyChange} />)
+  await renderAsync(<DocumentsPage selected="get_tasks" onSelect={onSelect} onDirtyChange={onDirtyChange} />)
   return { fetchMock, onDirtyChange, onSelect, user: userEvent.setup() }
 }
 
 it('lists documents and opens the selected one with a preview', async () => {
-  const { onSelect, user } = setup()
+  const { onSelect, user } = await setup()
   expect(await screen.findByRole('textbox', { name: 'Markdown' })).toHaveValue(VALID_DOC)
   expect(screen.getByRole('region', { name: 'Preview' })).toHaveTextContent('Returns the tasks of the current user.')
 
@@ -32,7 +33,7 @@ it('lists documents and opens the selected one with a preview', async () => {
 })
 
 it('saves an edited document and reports success', async () => {
-  const { fetchMock, onDirtyChange, user } = setup((body) => ({ ...DOC, content: body.content }))
+  const { fetchMock, onDirtyChange, user } = await setup((body) => ({ ...DOC, content: body.content }))
   const editor = await screen.findByRole('textbox', { name: 'Markdown' })
   const save = screen.getByRole('button', { name: 'Save' })
   expect(save).toBeDisabled()
@@ -50,7 +51,7 @@ it('saves an edited document and reports success', async () => {
 })
 
 it('shows the format error from the API and keeps the draft', async () => {
-  const { user } = setup(() => [422, { detail: 'The document does not match the required format' }])
+  const { user } = await setup(() => [422, { detail: 'The document does not match the required format' }])
   const editor = await screen.findByRole('textbox', { name: 'Markdown' })
   await user.clear(editor)
   await user.type(editor, 'broken')
@@ -62,7 +63,7 @@ it('shows the format error from the API and keeps the draft', async () => {
 })
 
 it('reverts the draft to the saved content', async () => {
-  const { onDirtyChange, user } = setup()
+  const { onDirtyChange, user } = await setup()
   const editor = await screen.findByRole('textbox', { name: 'Markdown' })
   await user.type(editor, 'x')
   await user.click(screen.getByRole('button', { name: 'Revert' }))

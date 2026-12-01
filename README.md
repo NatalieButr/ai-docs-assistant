@@ -70,8 +70,9 @@ ai-docs-assistant/
 ├── frontend/          # React UI (Vite). Built into frontend/dist and served by FastAPI
 │   └── src/
 │       ├── api/        # fetch client with AbortSignal support and ApiError
-│       ├── hooks/      # useFetch (load by key), useRequest (run on submit), small UI hooks
-│       ├── components/ # Tabs, QueryForm, Markdown, Alert, HealthBadge
+│       ├── data/       # promise cache for use(), cached resources, refresh() via DataProvider, form action helper
+│       ├── hooks/      # small UI hooks (elapsed time, unsaved-changes warning)
+│       ├── components/ # Tabs, QueryForm, SubmitButton, Markdown, ErrorBoundary, Alert, HealthBadge
 │       └── features/   # search, generate, documents (list + editor), history
 ├── docs/              # Knowledge base: source for search and storage for new docs
 ├── data/              # history.db (created on startup, not committed)
@@ -186,6 +187,8 @@ The UI has four tabs:
 - **Documents**: the knowledge base, with a Markdown editor and live preview. Save with the button or Cmd/Ctrl+S. Unsaved edits survive tab switches, and the app asks before discarding them.
 - **History**: past search and generate requests, filterable by type. Click a row to see its result.
 
+Data loading uses React 19 primitives instead of `useEffect` + `useState`: reads go through a small promise cache and `use()` under `<Suspense>` and an error boundary with retry; filter changes and document switches are transitions, so the current content stays on screen while the next loads; search, generate and save are form actions (`useActionState`, `useFormStatus`), and saving shows the document as saved right away with `useOptimistic`, rolling back if the server rejects it. Mutations refresh only the cache entries they change (a search refreshes the history, a save refreshes the document list).
+
 The UI follows the [Vercel React best practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) that apply to a client-only Vite app: tabs live in React `<Activity>` boundaries (state survives tab switches, lists refresh on each visit), the non-landing tabs and `react-markdown` load as separate chunks, the editor preview renders a deferred value so typing stays responsive, history rows are memoized and use `content-visibility`, and stale requests are aborted.
 
 ![Request history](assets/ui-history.png)
@@ -295,7 +298,7 @@ The suite covers the endpoints (search, generation, validation failure, indexing
 The frontend has its own checks (run inside `frontend/`):
 
 ```bash
-npm test             # Vitest + Testing Library: API client, hooks, tabs, search, editor, history, unsaved-changes flow
+npm test             # Vitest + Testing Library: API client, cache, tabs, search, editor, history, unsaved-changes flow
 npm run lint         # ESLint with the React Hooks rules
 npm run format:check # Prettier
 ```

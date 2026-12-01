@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
+import { renderAsync } from '../test/render.js'
 import { expect, it } from 'vitest'
 import Tabs from './Tabs.jsx'
 
@@ -17,7 +18,7 @@ function Harness() {
 
 it('moves selection and focus with the arrow keys', async () => {
   const user = userEvent.setup()
-  render(<Harness />)
+  await renderAsync(<Harness />)
   await user.click(screen.getByRole('tab', { name: 'One' }))
 
   await user.keyboard('{ArrowRight}')
@@ -31,8 +32,8 @@ it('moves selection and focus with the arrow keys', async () => {
   expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute('aria-selected', 'true')
 })
 
-it('keeps only the selected tab in the tab order', () => {
-  render(<Harness />)
+it('keeps only the selected tab in the tab order', async () => {
+  await renderAsync(<Harness />)
   expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute('tabindex', '0')
   expect(screen.getByRole('tab', { name: 'Two' })).toHaveAttribute('tabindex', '-1')
 })

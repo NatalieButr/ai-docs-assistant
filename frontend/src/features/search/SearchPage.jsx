@@ -1,8 +1,10 @@
+import { useActionState } from 'react'
 import { api, docNameFromPath } from '../../api/client.js'
 import Alert from '../../components/Alert.jsx'
 import Markdown from '../../components/Markdown.jsx'
 import QueryForm from '../../components/QueryForm.jsx'
-import { useRequest } from '../../hooks/useRequest.js'
+import { useData } from '../../data/dataContext.js'
+import { initialQueryState, queryAction } from '../../data/queryAction.js'
 
 const EXAMPLES = ['user profile', 'update a task status', 'list of users']
 
@@ -26,7 +28,12 @@ function SearchResult({ result, onEdit }) {
 }
 
 export default function SearchPage({ onEdit }) {
-  const { data: result, error, isLoading, run } = useRequest(api.search)
+  const { refresh } = useData()
+  // Every search is written to the request history, so the cached history is refreshed after it.
+  const [{ result, error }, searchAction] = useActionState(
+    queryAction(api.search, () => refresh('history')),
+    initialQueryState,
+  )
 
   return (
     <>
@@ -34,9 +41,8 @@ export default function SearchPage({ onEdit }) {
         label="What endpoint are you looking for?"
         placeholder="For example: endpoint that returns the user profile"
         submitLabel="Search"
-        busyLabel="Searching…"
-        isBusy={isLoading}
-        onSubmit={run}
+        pendingLabel="Searching…"
+        action={searchAction}
         examples={EXAMPLES}
       />
       {error ? <Alert variant="error">{error.message}</Alert> : null}
