@@ -85,3 +85,26 @@ def add_document_to_index(file_path: str) -> bool:
     except Exception:
         logger.exception('Failed to add document %s to index', file_path)
         return False
+
+
+def search_documentation(query: str, k: int = 1, similarity_threshold: float = 0.62) -> str | None:
+    """
+    Run a semantic search over the API documentation.
+    Returns the text of the matching document, or None if nothing scores above the threshold.
+    Search errors are re-raised to the caller.
+    """
+    try:
+        if vector_store is None:
+            raise RuntimeError('Index is not initialized')
+        results = vector_store.similarity_search_with_score(
+            query, k=k, score_threshold=similarity_threshold
+        )
+        if results:
+            doc, score = results[0]
+            logger.info('Found document %s (score=%.3f)', doc.metadata.get('source'), score)
+            return doc.page_content
+        logger.info('No documents found above the similarity threshold')
+        return None
+    except Exception:
+        logger.exception('Semantic search failed')
+        raise
