@@ -16,7 +16,10 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.3.0",
-    "vite": "^8.4.0"
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^6.4.6"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
