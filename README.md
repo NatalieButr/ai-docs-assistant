@@ -209,6 +209,7 @@ The suite covers the endpoints (search, generation, validation failure, indexing
 - Similarity thresholds (0.62 for search, 0.75 for duplicate detection) are tuned for the sample docs and the chosen embedding model. Other models may need different values.
 - File names for new docs come from simple keyword matching (for example `get_task`, `delete_user`), so unusual phrasing falls back to `api_...`.
 - There is no authentication on the API. Keep it bound to `127.0.0.1`, as the Compose file does.
+- The Qdrant client, embeddings and LLM clients are created at module import time. A cleaner design would create them in the FastAPI `lifespan`, keep them in `app.state` and close them there, which also makes the service safe for multiple workers and reloads.
 
 ## Ideas for next steps
 
