@@ -17,3 +17,6 @@ logs/*.log
 
 # Editor settings
 .vscode/
+
+# Downloaded reranker models
+.cache/

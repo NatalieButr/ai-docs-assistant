@@ -14,6 +14,12 @@ class Settings(BaseSettings):
     OLLAMA_MODEL: str
     OLLAMA_VALIDATOR_MODEL: str
 
+    # Reranking (FlashRank, runs locally on CPU)
+    RERANK_ENABLED: bool = True
+    RERANK_MODEL_NAME: str = 'ms-marco-MultiBERT-L-12'
+    RERANK_CANDIDATES: int = 5
+    RERANK_CACHE_DIR: str = '.cache/flashrank'
+
     model_config = SettingsConfigDict(env_file='.env', env_file_encoding='utf-8')
 
     @property

@@ -1,10 +1,12 @@
 import time
 import uuid
+import threading
 from pathlib import Path
 from qdrant_client import QdrantClient
 from langchain_ollama import OllamaEmbeddings
 from langchain_core.documents import Document
 from langchain_qdrant import QdrantVectorStore
+from flashrank import Ranker, RerankRequest
 from qdrant_client.models import VectorParams, Distance
 
 from app.logger import logger
@@ -20,9 +22,54 @@ embeddings = OllamaEmbeddings(
 )
 vector_store = None
 
+_ranker = None
+_ranker_unavailable = False
+_ranker_lock = threading.Lock()
+
 
 def _document_id(file_path: Path) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, file_path.as_posix()))
+
+
+def _get_ranker() -> Ranker | None:
+    """
+    Lazily load the FlashRank model (downloaded once into RERANK_CACHE_DIR).
+    Returns None if reranking is disabled or the model could not be loaded.
+    """
+    global _ranker, _ranker_unavailable
+    if not settings.RERANK_ENABLED or _ranker_unavailable:
+        return None
+    if _ranker is None:
+        with _ranker_lock:
+            if _ranker is None and not _ranker_unavailable:
+                try:
+                    _ranker = Ranker(model_name=settings.RERANK_MODEL_NAME, cache_dir=settings.RERANK_CACHE_DIR)
+                    logger.info('Reranker loaded: %s', settings.RERANK_MODEL_NAME)
+                except Exception:
+                    _ranker_unavailable = True
+                    logger.exception('Failed to load reranker, search will use vector order only')
+    return _ranker
+
+
+def _rerank(query: str, candidates: list[tuple[Document, float]]) -> list[tuple[Document, float, float | None]]:
+    """
+    Reorder vector search candidates with the cross-encoder reranker.
+    Returns (document, vector_score, rerank_score) tuples, best first.
+    Falls back to the original vector order if the reranker is unavailable or fails.
+    """
+    fallback = [(doc, score, None) for doc, score in candidates]
+    if len(candidates) < 2:
+        return fallback
+    ranker = _get_ranker()
+    if ranker is None:
+        return fallback
+    try:
+        passages = [{'id': i, 'text': doc.page_content} for i, (doc, _) in enumerate(candidates)]
+        ranked = ranker.rerank(RerankRequest(query=query, passages=passages))
+        return [(candidates[p['id']][0], candidates[p['id']][1], float(p['score'])) for p in ranked]
+    except Exception:
+        logger.exception('Reranking failed, using vector order')
+        return fallback
 
 
 def initialize_rag_from_docs() -> None:
@@ -65,6 +112,9 @@ def initialize_rag_from_docs() -> None:
     else:
         logger.warning('No non-empty .md files found in docs/')
 
+    # Load the reranker at startup so the first search request is not slowed down by the download.
+    _get_ranker()
+
 
 def add_document_to_index(file_path: str) -> bool:
     """
@@ -90,18 +140,26 @@ def add_document_to_index(file_path: str) -> bool:
 def search_documentation(query: str, k: int = 1, similarity_threshold: float = 0.62) -> str | None:
     """
     Run a semantic search over the API documentation.
-    Returns the text of the matching document, or None if nothing scores above the threshold.
+    Vector search picks candidates above the similarity threshold, then the reranker
+    reorders them so the most relevant document comes first.
+    Returns the text of the best document, or None if nothing scores above the threshold.
     Search errors are re-raised to the caller.
     """
     try:
         if vector_store is None:
             raise RuntimeError('Index is not initialized')
         results = vector_store.similarity_search_with_score(
-            query, k=k, score_threshold=similarity_threshold
+            query, k=max(k, settings.RERANK_CANDIDATES), score_threshold=similarity_threshold
         )
         if results:
-            doc, score = results[0]
-            logger.info('Found document %s (score=%.3f)', doc.metadata.get('source'), score)
+            doc, score, rerank_score = _rerank(query, results)[0]
+            if rerank_score is None:
+                logger.info('Found document %s (score=%.3f)', doc.metadata.get('source'), score)
+            else:
+                logger.info(
+                    'Found document %s (score=%.3f, rerank_score=%.3f, candidates=%s)',
+                    doc.metadata.get('source'), score, rerank_score, len(results)
+                )
             return doc.page_content
         logger.info('No documents found above the similarity threshold')
         return None

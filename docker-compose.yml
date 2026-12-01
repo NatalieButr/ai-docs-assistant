@@ -14,6 +14,7 @@ services:
     volumes:
       - ./docs:/app/docs
       - ./logs:/app/logs
+      - ./.cache:/app/.cache
 
   qdrant:
     image: qdrant/qdrant
