@@ -1,9 +1,11 @@
 import asyncio
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from concurrent.futures import ThreadPoolExecutor
 
 from app.logger import logger
+from app.health import check_all_services
 from app.storage import save_document
 from app.agents import generate_and_validate_documentation
 from app.schemas import SearchRequest, SearchResponse, GenerateRequest, GenerateResponse
@@ -27,8 +29,15 @@ app = FastAPI(title='AI Docs Assistant', lifespan=lifespan)
 
 
 @app.get('/health')
-def health_check():
-    return {'status': 'ok'}
+async def health_check():
+    """
+    Check dependencies (Qdrant, Ollama), the presence of documents and a canary search.
+    Returns the report with HTTP 200 if all checks pass, or HTTP 503 on failure.
+    """
+    result = await check_all_services()
+    if result['status'] != 'healthy':
+        return JSONResponse(status_code=503, content=result)
+    return result
 
 
 @app.post('/search', response_model=SearchResponse)
