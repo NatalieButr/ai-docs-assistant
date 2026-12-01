@@ -1,0 +1,10 @@
+# Keep the image small and free of local secrets
+.venv/
+.env
+.git/
+logs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+.DS_Store
