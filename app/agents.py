@@ -33,7 +33,8 @@ def _create_generator_agent():
         role='API documenter',
         goal='Generate documentation in a strict format.',
         backstory=(
-            'You are an API specialist. Generate documentation ONLY in this format:\n'
+            'You are an API specialist. Always write in English, even if the request is in another language. '
+            'Generate documentation ONLY in this format:\n'
             '### METHOD /path\n'
             '**Description**: ... \n'
             '**Parameters**: ... \n'
