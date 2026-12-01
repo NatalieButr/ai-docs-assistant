@@ -9,16 +9,21 @@ DOCS_DIR.mkdir(exist_ok=True)
 
 # Substring -> term mappings (Russian stems match user queries, keep as is)
 ACTION_KEYWORDS = {
-    'get': ['получ', 'прочит', 'профиль', 'profile', 'данные о', 'информация о', 'посмотреть'],
-    'create': ['созда', 'добав', 'новая', 'новый', 'сделать'],
-    'delete': ['удали', 'удал', 'удаление', 'уничтож', 'remove'],
-    'update': ['обнов', 'измени', 'измен', 'статус', 'редактируй', 'edit']
+    'get': ['получ', 'прочит', 'профиль', 'profile', 'данные о', 'информация о', 'посмотреть',
+            'get', 'fetch', 'retriev', 'list', 'read', 'view', 'show'],
+    'create': ['созда', 'добав', 'новая', 'новый', 'сделать',
+               'creat', 'add', 'new'],
+    'delete': ['удали', 'удал', 'удаление', 'уничтож', 'remove',
+               'delet', 'destroy'],
+    'update': ['обнов', 'измени', 'измен', 'статус', 'редактируй', 'edit',
+               'updat', 'modif', 'chang', 'patch']
 }
 
+# Checked in order: more specific entities first, so "tasks of a user" maps to task
 ENTITY_KEYWORDS = {
-    'user': ['пользовател', 'user', 'юзер', 'аккаунт'],
     'task': ['задач', 'task', 'дело', 'todo'],
-    'profile': ['профил', 'profile', 'личн', 'инфо о себе']
+    'profile': ['профил', 'profile', 'личн', 'инфо о себе'],
+    'user': ['пользовател', 'user', 'юзер', 'аккаунт', 'account']
 }
 
 
