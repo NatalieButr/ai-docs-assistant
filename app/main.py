@@ -1,12 +1,13 @@
 import asyncio
 from fastapi import FastAPI, HTTPException
-from app.schemas import SearchRequest, SearchResponse
-
 from contextlib import asynccontextmanager
 from concurrent.futures import ThreadPoolExecutor
 
 from app.logger import logger
-from app.rag import client, initialize_rag_from_docs, search_documentation
+from app.storage import save_document
+from app.agents import generate_and_validate_documentation
+from app.schemas import SearchRequest, SearchResponse, GenerateRequest, GenerateResponse
+from app.rag import client, initialize_rag_from_docs, add_document_to_index, search_documentation
 
 
 @asynccontextmanager
@@ -48,3 +49,48 @@ def search_docs(request: SearchRequest):
             found=False,
             message='Documentation not found. Use /generate to create a new one.'
         )
+
+
+@app.post('/generate', response_model=GenerateResponse)
+def generate_docs(request: GenerateRequest):
+    """Generate and validate documentation, save it to docs/ and add it to the index."""
+    try:
+        # 1. Check whether a similar document already exists
+        if search_documentation(request.query, similarity_threshold=0.75):
+            return GenerateResponse(
+                success=False,
+                message='A similar document was found. Check it via /search.'
+            )
+
+        # 2. Generate via the agent
+        content = generate_and_validate_documentation(request.query)
+
+        # 3. If the validator rejects it, save nothing
+        if content is None:
+            logger.error(f'Generated document does not match the format for query: {request.query}')
+            return GenerateResponse(
+                success=False,
+                message='The document did not pass validation.'
+            )
+
+        # 4. Save
+        file_path = save_document(content, request.query)
+
+        # 5. Index the new file
+        if not add_document_to_index(file_path):
+            return GenerateResponse(
+                success=False,
+                message='The file was saved but indexing failed. Re-index the file.',
+                file_path=file_path
+            )
+
+        return GenerateResponse(
+            success=True,
+            message='Document created and saved successfully.',
+            content=content,
+            file_path=file_path
+        )
+
+    except Exception as e:
+        logger.error(f'Document generation failed: {e}', exc_info=True)
+        raise HTTPException(status_code=503, detail='Failed to complete document generation')
