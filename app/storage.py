@@ -71,3 +71,55 @@ def save_document(content: str, query: str) -> str:
 
     logger.info(f'Document saved: {file_path}')
     return str(file_path)
+
+
+DOC_NAME_PATTERN = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$')
+
+
+def _doc_path(name: str) -> Path:
+    """
+    Resolve a document name (with or without .md) to a path inside docs/.
+    Raises ValueError for names that could escape docs/ or contain unexpected characters.
+    """
+    stem = name[:-3] if name.endswith('.md') else name
+    if not DOC_NAME_PATTERN.match(stem):
+        raise ValueError(f'Invalid document name: {name}')
+    return DOCS_DIR / f'{stem}.md'
+
+
+def list_documents() -> list[dict]:
+    """Return the name, title (first line) and size of every document in docs/, sorted by name."""
+    documents = []
+    for file_path in sorted(DOCS_DIR.glob('*.md')):
+        content = file_path.read_text(encoding='utf-8')
+        first_line = content.strip().splitlines()[0] if content.strip() else ''
+        documents.append({
+            'name': file_path.stem,
+            'title': first_line.lstrip('#').strip(),
+            'size': len(content.encode('utf-8'))
+        })
+    return documents
+
+
+def read_document(name: str) -> tuple[str, str]:
+    """
+    Return (file_path, content) of an existing document.
+    Raises ValueError for an invalid name and FileNotFoundError if it does not exist.
+    """
+    file_path = _doc_path(name)
+    if not file_path.is_file():
+        raise FileNotFoundError(str(file_path))
+    return str(file_path), file_path.read_text(encoding='utf-8')
+
+
+def update_document(name: str, content: str) -> str:
+    """
+    Overwrite an existing document and return its path.
+    Raises ValueError for an invalid name and FileNotFoundError if it does not exist.
+    """
+    file_path = _doc_path(name)
+    if not file_path.is_file():
+        raise FileNotFoundError(str(file_path))
+    file_path.write_text(content.strip(), encoding='utf-8')
+    logger.info(f'Document updated: {file_path}')
+    return str(file_path)

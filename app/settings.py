@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     RERANK_CANDIDATES: int = 5
     RERANK_CACHE_DIR: str = '.cache/flashrank'
 
+    # Request history (SQLite)
+    HISTORY_DB_PATH: str = 'data/history.db'
+
     model_config = SettingsConfigDict(env_file='.env', env_file_encoding='utf-8')
 
     @property

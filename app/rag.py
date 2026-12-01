@@ -1,6 +1,7 @@
 import time
 import uuid
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 from qdrant_client import QdrantClient
 from langchain_ollama import OllamaEmbeddings
@@ -25,6 +26,14 @@ vector_store = None
 _ranker = None
 _ranker_unavailable = False
 _ranker_lock = threading.Lock()
+
+
+@dataclass
+class SearchHit:
+    content: str
+    source: str | None
+    score: float
+    rerank_score: float | None = None
 
 
 def _document_id(file_path: Path) -> str:
@@ -137,12 +146,12 @@ def add_document_to_index(file_path: str) -> bool:
         return False
 
 
-def search_documentation(query: str, k: int = 1, similarity_threshold: float = 0.62) -> str | None:
+def search_with_score(query: str, k: int = 1, similarity_threshold: float = 0.62) -> SearchHit | None:
     """
     Run a semantic search over the API documentation.
     Vector search picks candidates above the similarity threshold, then the reranker
     reorders them so the most relevant document comes first.
-    Returns the text of the best document, or None if nothing scores above the threshold.
+    Returns the best hit with its source file and scores, or None if nothing scores above the threshold.
     Search errors are re-raised to the caller.
     """
     try:
@@ -160,9 +169,20 @@ def search_documentation(query: str, k: int = 1, similarity_threshold: float = 0
                     'Found document %s (score=%.3f, rerank_score=%.3f, candidates=%s)',
                     doc.metadata.get('source'), score, rerank_score, len(results)
                 )
-            return doc.page_content
+            return SearchHit(
+                content=doc.page_content,
+                source=doc.metadata.get('source'),
+                score=float(score),
+                rerank_score=rerank_score
+            )
         logger.info('No documents found above the similarity threshold')
         return None
     except Exception:
         logger.exception('Semantic search failed')
         raise
+
+
+def search_documentation(query: str, k: int = 1, similarity_threshold: float = 0.62) -> str | None:
+    """Return the text of the best matching document, or None. See search_with_score."""
+    hit = search_with_score(query, k=k, similarity_threshold=similarity_threshold)
+    return hit.content if hit else None
