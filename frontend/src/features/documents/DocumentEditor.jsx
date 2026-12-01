@@ -49,10 +49,12 @@ export default function DocumentEditor({ document, onDirtyChange }) {
   return (
     <form className="editor-pane" action={saveAction} aria-labelledby="editor-heading">
       <div className="editor-toolbar">
-        <h2 id="editor-heading" className="mono">
-          {document.file_path}
-          {isDirty ? <span className="dirty"> · unsaved changes</span> : null}
-        </h2>
+        <div className="editor-title">
+          <h2 id="editor-heading" className="file-name">
+            {document.file_path}
+          </h2>
+          {isDirty ? <span className="dirty">Unsaved changes</span> : null}
+        </div>
         <div className="toolbar-actions">
           <button type="button" disabled={!isDirty || isSaving} onClick={() => updateDraft(savedContent)}>
             Revert

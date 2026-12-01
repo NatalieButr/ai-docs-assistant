@@ -40,7 +40,7 @@ it('saves an edited document and reports success', async () => {
 
   await user.type(editor, ' Edited.')
   expect(onDirtyChange).toHaveBeenLastCalledWith(true)
-  expect(screen.getByText(/unsaved changes/)).toBeInTheDocument()
+  expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument()
 
   await user.click(save)
   expect(await screen.findByRole('status')).toHaveTextContent('Saved and re-indexed')

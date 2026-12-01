@@ -22,10 +22,10 @@ function HistoryItem({ item, isOpen, onToggle }) {
       >
         <span className={`badge badge-${item.type}`}>{item.type}</span>
         <span className="history-query">{item.query}</span>
-        <span className="mono" aria-label="Similarity score">
+        <span className="score" aria-label="Similarity score">
           {item.score != null ? item.score.toFixed(3) : '—'}
         </span>
-        <time className="mono" dateTime={item.created_at}>
+        <time className="time" dateTime={item.created_at}>
           {timeFormat.format(new Date(item.created_at))}
         </time>
       </button>

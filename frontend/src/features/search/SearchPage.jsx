@@ -14,10 +14,10 @@ function SearchResult({ result, onEdit }) {
   return (
     <article className="card" aria-label="Search result">
       <div className="card-meta">
-        <span className="mono">{result.source}</span>
-        {result.score != null ? <span className="mono">similarity {result.score.toFixed(3)}</span> : null}
+        <span className="file-name">{result.source}</span>
+        {result.score != null ? <span className="score">similarity {result.score.toFixed(3)}</span> : null}
         {docName ? (
-          <button type="button" className="button-link" onClick={() => onEdit(docName)}>
+          <button type="button" className="button-secondary card-action" onClick={() => onEdit(docName)}>
             Edit document
           </button>
         ) : null}

@@ -51,14 +51,18 @@ export default function App() {
     <DataProvider>
       <div className="app">
         <header className="header">
-          <div>
-            <h1>AI Docs Assistant</h1>
-            <p className="subtitle">Generate, validate, find and edit API documentation locally.</p>
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              {'{ }'}
+            </span>
+            <div>
+              <h1>AI Docs Assistant</h1>
+              <p className="subtitle">Local API documentation: write, check, find</p>
+            </div>
           </div>
+          <Tabs tabs={TABS} activeId={activeTab} onChange={setActiveTab} label="Sections" />
           <HealthBadge />
         </header>
-
-        <Tabs tabs={TABS} activeId={activeTab} onChange={setActiveTab} label="Sections" />
 
         <main>
           {TABS.map(({ id }) => {

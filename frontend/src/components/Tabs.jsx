@@ -1,11 +1,11 @@
 import { useRef } from 'react'
+import Icon from './Icon.jsx'
 import { panelId, tabId } from './tabIds.js'
 
 /**
  * Accessible tab list (WAI-ARIA tabs pattern): arrow keys, Home and End move between tabs.
- * Panels are rendered by the caller with ids from tabIds.js.
+ * Panels are rendered by the caller with ids from tabIds.js. Looks like a segmented control.
  */
-
 export default function Tabs({ tabs, activeId, onChange, label }) {
   const listRef = useRef(null)
 
@@ -40,7 +40,8 @@ export default function Tabs({ tabs, activeId, onChange, label }) {
             className="tab"
             onClick={() => onChange(id)}
           >
-            {tabLabel}
+            <Icon name={id} />
+            <span className="tab-label">{tabLabel}</span>
           </button>
         )
       })}
