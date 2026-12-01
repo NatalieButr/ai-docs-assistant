@@ -29,7 +29,7 @@ export default function QueryForm({ label, placeholder, submitLabel, busyLabel, 
         maxLength={4000}
       />
       <div className="form-row">
-        {examples.length > 0 && (
+        {examples.length > 0 ? (
           <div className="examples" aria-label="Examples">
             {examples.map((example) => (
               <button type="button" key={example} className="chip" onClick={() => setQuery(example)}>
@@ -37,7 +37,7 @@ export default function QueryForm({ label, placeholder, submitLabel, busyLabel, 
               </button>
             ))}
           </div>
-        )}
+        ) : null}
         <button type="submit" className="button-primary" disabled={!canSubmit}>
           {isBusy ? busyLabel : submitLabel}
         </button>

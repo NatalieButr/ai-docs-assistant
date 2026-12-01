@@ -22,7 +22,7 @@ export default function HealthBadge() {
       <span className="dot" aria-hidden="true" />
       <span className="visually-hidden">Service status: </span>
       {status}
-      {status !== 'checking' && status !== 'healthy' && <span className="visually-hidden">. {title}</span>}
+      {status !== 'checking' && status !== 'healthy' ? <span className="visually-hidden">. {title}</span> : null}
     </p>
   )
 }

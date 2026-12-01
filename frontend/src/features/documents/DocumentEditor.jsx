@@ -1,8 +1,7 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { api } from '../../api/client.js'
 import Alert from '../../components/Alert.jsx'
 import Markdown from '../../components/Markdown.jsx'
-import { useBeforeUnload } from '../../hooks/useBeforeUnload.js'
 import { useRequest } from '../../hooks/useRequest.js'
 
 /**
@@ -14,9 +13,10 @@ export default function DocumentEditor({ document, onDirtyChange, onSaved }) {
   const [draft, setDraft] = useState(document.content)
   const [justSaved, setJustSaved] = useState(false)
   const save = useRequest(api.saveDocument)
+  // The preview renders the deferred draft, so typing stays responsive on long documents.
+  const previewText = useDeferredValue(draft)
+  const isPreviewStale = previewText !== draft
   const isDirty = draft !== savedContent
-
-  useBeforeUnload(isDirty)
 
   const updateDraft = (value) => {
     setDraft(value)
@@ -40,7 +40,7 @@ export default function DocumentEditor({ document, onDirtyChange, onSaved }) {
       <div className="editor-toolbar">
         <h2 id="editor-heading" className="mono">
           {document.file_path}
-          {isDirty && <span className="dirty"> · unsaved changes</span>}
+          {isDirty ? <span className="dirty"> · unsaved changes</span> : null}
         </h2>
         <div className="toolbar-actions">
           <button type="button" disabled={!isDirty || save.isLoading} onClick={() => updateDraft(savedContent)}>
@@ -52,8 +52,8 @@ export default function DocumentEditor({ document, onDirtyChange, onSaved }) {
         </div>
       </div>
 
-      {save.error && <Alert variant="error">{save.error.message}</Alert>}
-      {justSaved && <Alert variant="success">Saved and re-indexed. Search now uses the new version.</Alert>}
+      {save.error ? <Alert variant="error">{save.error.message}</Alert> : null}
+      {justSaved ? <Alert variant="success">Saved and re-indexed. Search now uses the new version.</Alert> : null}
 
       <div className="editor">
         <label className="editor-column">
@@ -75,7 +75,7 @@ export default function DocumentEditor({ document, onDirtyChange, onSaved }) {
             Preview
           </span>
           <div className="preview" role="region" aria-labelledby="preview-label">
-            <Markdown>{draft}</Markdown>
+            <Markdown className={isPreviewStale ? 'markdown preview-stale' : 'markdown'}>{previewText}</Markdown>
           </div>
         </div>
       </div>

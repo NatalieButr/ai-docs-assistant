@@ -43,3 +43,25 @@ it('keeps unsaved edits across tabs and asks before discarding them', async () =
   await user.click(screen.getByRole('tab', { name: 'Documents' }))
   expect(screen.getByRole('textbox', { name: 'Markdown' })).toHaveValue(`${VALID_DOC} draft`)
 })
+
+it('reloads the history every time its tab is opened', async () => {
+  let historyCalls = 0
+  mockFetch({
+    'GET /health': () => ({ status: 'healthy', checks: {} }),
+    'GET /history': () => {
+      historyCalls += 1
+      return []
+    },
+    'GET /documents': () => [],
+  })
+  const user = userEvent.setup()
+  render(<App />)
+
+  await user.click(screen.getByRole('tab', { name: 'History' }))
+  expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
+  expect(historyCalls).toBe(1)
+
+  await user.click(screen.getByRole('tab', { name: 'Search' }))
+  await user.click(screen.getByRole('tab', { name: 'History' }))
+  await vi.waitFor(() => expect(historyCalls).toBe(2))
+})

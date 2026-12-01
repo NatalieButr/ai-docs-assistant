@@ -1,11 +1,10 @@
-import { useState } from 'react'
+import { Activity, Suspense, useState } from 'react'
 import HealthBadge from './components/HealthBadge.jsx'
 import { panelId, tabId } from './components/tabIds.js'
 import Tabs from './components/Tabs.jsx'
-import DocumentsPage from './features/documents/DocumentsPage.jsx'
-import GeneratePage from './features/generate/GeneratePage.jsx'
-import HistoryPage from './features/history/HistoryPage.jsx'
+import { DocumentsPage, GeneratePage, HistoryPage } from './features/lazyPages.js'
 import SearchPage from './features/search/SearchPage.jsx'
+import { useBeforeUnload } from './hooks/useBeforeUnload.js'
 
 const TABS = [
   { id: 'search', label: 'Search' },
@@ -15,19 +14,15 @@ const TABS = [
 ]
 
 const DISCARD_MESSAGE = 'You have unsaved changes in the open document. Discard them?'
+const pageFallback = <p className="muted">Loading…</p>
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('search')
-  // Counts how many times each tab was opened, so lists reload when the user comes back to them.
-  const [visits, setVisits] = useState({})
   const [openDoc, setOpenDoc] = useState(null)
   const [hasUnsavedDoc, setHasUnsavedDoc] = useState(false)
 
-  const switchTab = (id) => {
-    if (id === activeTab) return
-    setActiveTab(id)
-    setVisits((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }))
-  }
+  // Lives here, not in the editor: a hidden tab's effects are paused, and the warning must hold on every tab.
+  useBeforeUnload(hasUnsavedDoc)
 
   const selectDocument = (name) => {
     if (name === openDoc) return true
@@ -39,22 +34,14 @@ export default function App() {
 
   // Search, generate and history results jump straight into the editor.
   const editDocument = (name) => {
-    if (selectDocument(name)) switchTab('documents')
+    if (selectDocument(name)) setActiveTab('documents')
   }
 
-  // Panels stay mounted while hidden, so search results and unsaved edits survive tab switches.
   const panels = {
     search: <SearchPage onEdit={editDocument} />,
     generate: <GeneratePage onEdit={editDocument} />,
-    documents: (
-      <DocumentsPage
-        selected={openDoc}
-        onSelect={selectDocument}
-        onDirtyChange={setHasUnsavedDoc}
-        visit={visits.documents ?? 0}
-      />
-    ),
-    history: <HistoryPage visit={visits.history ?? 0} />,
+    documents: <DocumentsPage selected={openDoc} onSelect={selectDocument} onDirtyChange={setHasUnsavedDoc} />,
+    history: <HistoryPage />,
   }
 
   return (
@@ -67,22 +54,31 @@ export default function App() {
         <HealthBadge />
       </header>
 
-      <Tabs tabs={TABS} activeId={activeTab} onChange={switchTab} label="Sections" />
+      <Tabs tabs={TABS} activeId={activeTab} onChange={setActiveTab} label="Sections" />
 
       <main>
-        {TABS.map(({ id }) => (
-          <section
-            key={id}
-            id={panelId(id)}
-            role="tabpanel"
-            aria-labelledby={tabId(id)}
-            hidden={id !== activeTab}
-            tabIndex={0}
-            className="panel"
-          >
-            {panels[id]}
-          </section>
-        ))}
+        {TABS.map(({ id }) => {
+          const isActive = id === activeTab
+          return (
+            <section
+              key={id}
+              id={panelId(id)}
+              role="tabpanel"
+              aria-labelledby={tabId(id)}
+              hidden={!isActive}
+              tabIndex={0}
+              className="panel"
+            >
+              {/*
+                Activity keeps a hidden tab's state (search results, unsaved edits) and pauses its effects.
+                Effects run again when the tab is shown, so lists such as History refresh on every visit.
+              */}
+              <Activity mode={isActive ? 'visible' : 'hidden'}>
+                <Suspense fallback={pageFallback}>{panels[id]}</Suspense>
+              </Activity>
+            </section>
+          )
+        })}
       </main>
     </div>
   )

@@ -6,9 +6,27 @@ import { useRequest } from '../../hooks/useRequest.js'
 
 const EXAMPLES = ['user profile', 'update a task status', 'list of users']
 
+function SearchResult({ result, onEdit }) {
+  if (!result.found) return <Alert>{result.message}</Alert>
+  const docName = docNameFromPath(result.source)
+  return (
+    <article className="card" aria-label="Search result">
+      <div className="card-meta">
+        <span className="mono">{result.source}</span>
+        {result.score != null ? <span className="mono">similarity {result.score.toFixed(3)}</span> : null}
+        {docName ? (
+          <button type="button" className="button-link" onClick={() => onEdit(docName)}>
+            Edit document
+          </button>
+        ) : null}
+      </div>
+      <Markdown>{result.content}</Markdown>
+    </article>
+  )
+}
+
 export default function SearchPage({ onEdit }) {
   const { data: result, error, isLoading, run } = useRequest(api.search)
-  const docName = docNameFromPath(result?.source)
 
   return (
     <>
@@ -21,24 +39,8 @@ export default function SearchPage({ onEdit }) {
         onSubmit={run}
         examples={EXAMPLES}
       />
-
-      {error && <Alert variant="error">{error.message}</Alert>}
-      {result && !result.found && <Alert>{result.message}</Alert>}
-
-      {result?.found && (
-        <article className="card" aria-label="Search result">
-          <div className="card-meta">
-            <span className="mono">{result.source}</span>
-            {result.score != null && <span className="mono">similarity {result.score.toFixed(3)}</span>}
-            {docName && (
-              <button type="button" className="button-link" onClick={() => onEdit(docName)}>
-                Edit document
-              </button>
-            )}
-          </div>
-          <Markdown>{result.content}</Markdown>
-        </article>
-      )}
+      {error ? <Alert variant="error">{error.message}</Alert> : null}
+      {result ? <SearchResult result={result} onEdit={onEdit} /> : null}
     </>
   )
 }

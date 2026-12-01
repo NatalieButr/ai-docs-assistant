@@ -1,15 +1,15 @@
-import ReactMarkdown from 'react-markdown'
-import remarkBreaks from 'remark-breaks'
-import remarkGfm from 'remark-gfm'
+import { lazy, Suspense } from 'react'
+import { loadMarkdownRenderer } from './markdownLoader.js'
 
-// remark-breaks keeps single line breaks, so Description / Parameters / Response stay on separate lines.
-const plugins = [remarkGfm, remarkBreaks]
+const MarkdownRenderer = lazy(loadMarkdownRenderer)
 
-/** Renders Markdown as React elements (no raw HTML), so LLM output cannot inject markup. */
-export default function Markdown({ children }) {
+/** Markdown view. Shows the raw text until the renderer chunk has loaded. */
+export default function Markdown({ children, className = 'markdown' }) {
   return (
-    <div className="markdown">
-      <ReactMarkdown remarkPlugins={plugins}>{children ?? ''}</ReactMarkdown>
+    <div className={className}>
+      <Suspense fallback={<pre className="markdown-fallback">{children}</pre>}>
+        <MarkdownRenderer>{children}</MarkdownRenderer>
+      </Suspense>
     </div>
   )
 }

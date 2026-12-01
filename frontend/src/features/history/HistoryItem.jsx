@@ -1,14 +1,25 @@
+import { memo } from 'react'
 import Markdown from '../../components/Markdown.jsx'
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const nothingFound = <p className="muted">Nothing found.</p>
 
-export default function HistoryItem({ item, isOpen, onToggle }) {
+function HistoryItem({ item, isOpen, onToggle }) {
   const resultId = `history-result-${item.id}`
-  const isDocument = item.result?.startsWith('###')
+  const isDocument = item.result?.startsWith('###') ?? false
+
+  let result = nothingFound
+  if (item.result) result = isDocument ? <Markdown>{item.result}</Markdown> : <p>{item.result}</p>
 
   return (
     <li className="history-item">
-      <button type="button" className="history-row" aria-expanded={isOpen} aria-controls={resultId} onClick={onToggle}>
+      <button
+        type="button"
+        className="history-row"
+        aria-expanded={isOpen}
+        aria-controls={resultId}
+        onClick={() => onToggle(item.id)}
+      >
         <span className={`badge badge-${item.type}`}>{item.type}</span>
         <span className="history-query">{item.query}</span>
         <span className="mono" aria-label="Similarity score">
@@ -18,12 +29,14 @@ export default function HistoryItem({ item, isOpen, onToggle }) {
           {timeFormat.format(new Date(item.created_at))}
         </time>
       </button>
-      {isOpen && (
+      {isOpen ? (
         <div id={resultId} className="history-result">
-          {!item.result && <p className="muted">Nothing found.</p>}
-          {item.result && (isDocument ? <Markdown>{item.result}</Markdown> : <p>{item.result}</p>)}
+          {result}
         </div>
-      )}
+      ) : null}
     </li>
   )
 }
+
+/** Memoized: expanding one row does not re-render the other rows. */
+export default memo(HistoryItem)

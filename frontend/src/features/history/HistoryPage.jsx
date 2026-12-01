@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { api } from '../../api/client.js'
 import Alert from '../../components/Alert.jsx'
 import { useFetch } from '../../hooks/useFetch.js'
@@ -10,18 +10,17 @@ const FILTERS = [
   { id: 'generate', label: 'Generate' },
 ]
 
-/**
- * @param {{ visit: number }} props  visit counts how many times the tab was opened.
- * Nothing loads before the first visit, and each new visit reloads the list.
- */
-export default function HistoryPage({ visit }) {
+const loadingMessage = <p className="muted">Loading history…</p>
+const emptyMessage = <p className="muted">No requests yet.</p>
+
+/** Request history. The App shows it inside <Activity>, so it reloads every time the tab is opened. */
+export default function HistoryPage() {
   const [filter, setFilter] = useState('')
   const [expandedId, setExpandedId] = useState(null)
-  const {
-    data: items,
-    error,
-    isLoading,
-  } = useFetch(visit ? `history:${filter}:${visit}` : null, (signal) => api.history(filter, signal))
+  const { data: items, error, isLoading } = useFetch(`history:${filter}`, (signal) => api.history(filter, signal))
+
+  // Stable across renders, so memoized rows re-render only when their own props change.
+  const toggle = useCallback((id) => setExpandedId((current) => (current === id ? null : id)), [])
 
   return (
     <>
@@ -33,18 +32,13 @@ export default function HistoryPage({ visit }) {
         ))}
       </div>
 
-      {error && <Alert variant="error">{error.message}</Alert>}
-      {isLoading && !items && <p className="muted">Loading history…</p>}
-      {items?.length === 0 && <p className="muted">No requests yet.</p>}
+      {error ? <Alert variant="error">{error.message}</Alert> : null}
+      {isLoading && !items ? loadingMessage : null}
+      {items?.length === 0 ? emptyMessage : null}
 
       <ul className="history" aria-busy={isLoading}>
         {items?.map((item) => (
-          <HistoryItem
-            key={item.id}
-            item={item}
-            isOpen={expandedId === item.id}
-            onToggle={() => setExpandedId((current) => (current === item.id ? null : item.id))}
-          />
+          <HistoryItem key={item.id} item={item} isOpen={expandedId === item.id} onToggle={toggle} />
         ))}
       </ul>
     </>

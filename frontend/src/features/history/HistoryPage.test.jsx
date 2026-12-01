@@ -26,7 +26,7 @@ it('filters by type and expands a request to show its result', async () => {
     },
   })
   const user = userEvent.setup()
-  render(<HistoryPage visit={1} />)
+  render(<HistoryPage />)
 
   const rows = await screen.findAllByRole('button', { expanded: false })
   expect(rows).toHaveLength(2)
@@ -43,6 +43,6 @@ it('filters by type and expands a request to show its result', async () => {
 
 it('shows an empty state', async () => {
   mockFetch({ 'GET /history': () => [] })
-  render(<HistoryPage visit={1} />)
+  render(<HistoryPage />)
   expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
 })

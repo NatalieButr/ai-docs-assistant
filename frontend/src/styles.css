@@ -468,3 +468,19 @@ textarea:focus-visible {
     animation: none !important;
   }
 }
+
+.markdown-fallback {
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  margin: 0;
+}
+.preview-stale {
+  opacity: 0.6;
+}
+
+/* Skip layout and paint for history rows outside the viewport. */
+.history-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 46px;
+}

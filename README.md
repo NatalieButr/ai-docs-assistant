@@ -186,6 +186,8 @@ The UI has four tabs:
 - **Documents**: the knowledge base, with a Markdown editor and live preview. Save with the button or Cmd/Ctrl+S. Unsaved edits survive tab switches, and the app asks before discarding them.
 - **History**: past search and generate requests, filterable by type. Click a row to see its result.
 
+The UI follows the [Vercel React best practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) that apply to a client-only Vite app: tabs live in React `<Activity>` boundaries (state survives tab switches, lists refresh on each visit), the non-landing tabs and `react-markdown` load as separate chunks, the editor preview renders a deferred value so typing stays responsive, history rows are memoized and use `content-visibility`, and stale requests are aborted.
+
 ![Request history](assets/ui-history.png)
 
 ## API

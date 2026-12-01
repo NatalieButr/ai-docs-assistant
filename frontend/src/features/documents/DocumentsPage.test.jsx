@@ -16,7 +16,7 @@ function setup(saveHandler) {
   })
   const onDirtyChange = vi.fn()
   const onSelect = vi.fn()
-  render(<DocumentsPage selected="get_tasks" onSelect={onSelect} onDirtyChange={onDirtyChange} visit={1} />)
+  render(<DocumentsPage selected="get_tasks" onSelect={onSelect} onDirtyChange={onDirtyChange} />)
   return { fetchMock, onDirtyChange, onSelect, user: userEvent.setup() }
 }
 
