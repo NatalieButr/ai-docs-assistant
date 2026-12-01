@@ -121,16 +121,23 @@ This starts the API and Qdrant. Ollama keeps running on the host and the contain
 
 On startup the service indexes every `.md` file in `docs/` (re-indexing updates existing entries without duplicates) and loads the reranker. The FlashRank model is downloaded once on first start, so that first start needs internet access.
 
-### Run locally without Docker
+### Run the app locally (without containerizing it)
+
+The API runs directly on your machine with Python. Qdrant still has to run somewhere. Pick one option:
+
+- **Qdrant in Docker** (simplest): `docker run -p 6333:6333 qdrant/qdrant`
+- **No Docker at all**: download the Qdrant binary for your platform from the [Qdrant releases page](https://github.com/qdrant/qdrant/releases), unpack it and run `./qdrant`. It listens on port `6333` by default.
+
+Then start the API:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-
-docker run -p 6333:6333 qdrant/qdrant   # in a separate terminal
 uvicorn app.main:app --reload
 ```
+
+In this mode `.env` should point to local services: `QDRANT_HOST=localhost` and `OLLAMA_HOST=localhost`.
 
 The interactive API docs are at http://127.0.0.1:8000/docs.
 
