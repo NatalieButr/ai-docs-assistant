@@ -22,7 +22,7 @@ logs/*.log
 .cache/
 
 # Request history database
-data/
+/data/
 
 # Frontend dependencies and build output
 frontend/node_modules/
