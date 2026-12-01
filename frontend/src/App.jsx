@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
-import { api } from './api.js'
-import SearchPage from './pages/SearchPage.jsx'
-import GeneratePage from './pages/GeneratePage.jsx'
-import DocumentsPage from './pages/DocumentsPage.jsx'
-import HistoryPage from './pages/HistoryPage.jsx'
+import { useState } from 'react'
+import HealthBadge from './components/HealthBadge.jsx'
+import { panelId, tabId } from './components/tabIds.js'
+import Tabs from './components/Tabs.jsx'
+import DocumentsPage from './features/documents/DocumentsPage.jsx'
+import GeneratePage from './features/generate/GeneratePage.jsx'
+import HistoryPage from './features/history/HistoryPage.jsx'
+import SearchPage from './features/search/SearchPage.jsx'
 
 const TABS = [
   { id: 'search', label: 'Search' },
@@ -12,33 +14,47 @@ const TABS = [
   { id: 'history', label: 'History' },
 ]
 
-function HealthBadge() {
-  const [health, setHealth] = useState(null)
-
-  useEffect(() => {
-    api.health()
-      .then(setHealth)
-      .catch((error) => setHealth(error.data || { status: 'unreachable', checks: {} }))
-  }, [])
-
-  if (!health) return <span className="health">Checking services…</span>
-  const failed = Object.entries(health.checks || {}).filter(([, ok]) => !ok).map(([name]) => name)
-  const title = failed.length ? `Failing: ${failed.join(', ')}` : 'All checks pass'
-  return (
-    <span className={`health health-${health.status}`} title={title}>
-      <span className="dot" /> {health.status}
-    </span>
-  )
-}
+const DISCARD_MESSAGE = 'You have unsaved changes in the open document. Discard them?'
 
 export default function App() {
-  const [tab, setTab] = useState('search')
+  const [activeTab, setActiveTab] = useState('search')
+  // Counts how many times each tab was opened, so lists reload when the user comes back to them.
+  const [visits, setVisits] = useState({})
   const [openDoc, setOpenDoc] = useState(null)
+  const [hasUnsavedDoc, setHasUnsavedDoc] = useState(false)
 
-  // Lets search, generate and history results jump straight into the editor.
-  const editDocument = (name) => {
+  const switchTab = (id) => {
+    if (id === activeTab) return
+    setActiveTab(id)
+    setVisits((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }))
+  }
+
+  const selectDocument = (name) => {
+    if (name === openDoc) return true
+    if (hasUnsavedDoc && !window.confirm(DISCARD_MESSAGE)) return false
     setOpenDoc(name)
-    setTab('documents')
+    setHasUnsavedDoc(false)
+    return true
+  }
+
+  // Search, generate and history results jump straight into the editor.
+  const editDocument = (name) => {
+    if (selectDocument(name)) switchTab('documents')
+  }
+
+  // Panels stay mounted while hidden, so search results and unsaved edits survive tab switches.
+  const panels = {
+    search: <SearchPage onEdit={editDocument} />,
+    generate: <GeneratePage onEdit={editDocument} />,
+    documents: (
+      <DocumentsPage
+        selected={openDoc}
+        onSelect={selectDocument}
+        onDirtyChange={setHasUnsavedDoc}
+        visit={visits.documents ?? 0}
+      />
+    ),
+    history: <HistoryPage visit={visits.history ?? 0} />,
   }
 
   return (
@@ -51,25 +67,22 @@ export default function App() {
         <HealthBadge />
       </header>
 
-      <nav className="tabs" role="tablist">
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? 'tab active' : 'tab'}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <Tabs tabs={TABS} activeId={activeTab} onChange={switchTab} label="Sections" />
 
       <main>
-        {tab === 'search' && <SearchPage onEdit={editDocument} />}
-        {tab === 'generate' && <GeneratePage onEdit={editDocument} />}
-        {tab === 'documents' && <DocumentsPage selected={openDoc} onSelect={setOpenDoc} />}
-        {tab === 'history' && <HistoryPage />}
+        {TABS.map(({ id }) => (
+          <section
+            key={id}
+            id={panelId(id)}
+            role="tabpanel"
+            aria-labelledby={tabId(id)}
+            hidden={id !== activeTab}
+            tabIndex={0}
+            className="panel"
+          >
+            {panels[id]}
+          </section>
+        ))}
       </main>
     </div>
   )

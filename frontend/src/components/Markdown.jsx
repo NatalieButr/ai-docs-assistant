@@ -1,13 +1,15 @@
 import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
+import remarkGfm from 'remark-gfm'
 
 // remark-breaks keeps single line breaks, so Description / Parameters / Response stay on separate lines.
+const plugins = [remarkGfm, remarkBreaks]
 
+/** Renders Markdown as React elements (no raw HTML), so LLM output cannot inject markup. */
 export default function Markdown({ children }) {
   return (
     <div className="markdown">
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>{children || ''}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={plugins}>{children ?? ''}</ReactMarkdown>
     </div>
   )
 }
