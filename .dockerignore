@@ -9,3 +9,6 @@ __pycache__/
 .vscode/
 .DS_Store
 .cache/
+data/
+frontend/node_modules/
+frontend/dist/
